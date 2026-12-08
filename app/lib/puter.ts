@@ -333,10 +333,26 @@ export const usePuterStore = create<PuterStore>((set, get) => {
             throw new Error("Puter.js is not available. Refresh the page and try again.");
         }
 
-        const response = (await puter.ai.chat(
-            `${message}\n\nResume text:\n${resumeText}`,
-            { normalize: true }
-        )) as AIResponse | undefined;
+        let response: AIResponse | undefined;
+        try {
+            response = (await puter.ai.chat(
+                `${message}\n\nResume text:\n${resumeText}`,
+                { model: "gpt-4o-mini", normalize: true }
+            )) as AIResponse | undefined;
+        } catch (err) {
+            if (err instanceof Error) throw err;
+            if (typeof err === "string") throw new Error(err);
+            if (err && typeof err === "object") {
+                const details = err as Record<string, unknown>;
+                const message = typeof details.message === "string"
+                    ? details.message
+                    : typeof details.error === "string"
+                        ? details.error
+                        : JSON.stringify(err);
+                throw new Error(message || "The AI service rejected the request.");
+            }
+            throw new Error("The AI service rejected the request.");
+        }
 
         if (!response) {
             throw new Error("The AI service returned no response. Check your connection and try again.");
